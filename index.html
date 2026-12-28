@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Toe Tiles</title>
-<meta name="claude:search" content="A two-lane rhythm game played with your toes. The camera learns what your curled left and right toes look like, then you curl them as tiles reach the line and each hit plays the melody. Sunny boardwalk scene with two cartoon feet. Also playable by keyboard or touch, with your own music file. Similar to piano tiles or a foot rhythm game.">
+<meta name="claude:search" content="A two-lane rhythm game played with your toes. You place a frame over each foot, the camera learns what your curled toes look like, then you curl them as tiles reach the line and each hit plays the melody. Sunny boardwalk scene with two cartoon feet. Also playable by keyboard or touch, with your own music file. Similar to piano tiles or a foot rhythm game.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800&display=swap">
 <style>
@@ -80,16 +80,18 @@ ul{margin:0;padding-left:20px;display:grid;gap:4px}
   <canvas id="cam" width="480" height="360"></canvas>
   <div id="stepAim" style="display:grid;gap:14px">
    <ul><li data-t="aim1"></li><li data-t="aim2"></li><li data-t="aim3"></li></ul>
+   <label for="boxS" data-t="boxS"></label><input id="boxS" type="range" min="16" max="48" value="36">
+   <button id="flip" data-t="flip" hidden></button>
    <select id="camSel" hidden></select>
-   <button id="calGo" class="go" data-t="calGo"></button>
+   <div class="row"><button id="calGo" class="go" data-t="calGo"></button><button id="noCal" data-t="noCal"></button></div>
    <p data-t="privacy"></p>
   </div>
   <div id="stepCal" hidden style="display:grid;gap:14px"><p id="cue" class="big" aria-live="assertive"></p><div id="prog"><i></i></div></div>
   <div id="stepTest" hidden style="display:grid;gap:14px">
    <p id="calMsg" class="msg" role="status"></p>
-   <div class="row"><div class="meter"><span data-t="left"></span><div><i id="mL"></i><b id="tL"></b></div></div><div class="meter"><span data-t="right"></span><div><i id="mR"></i><b id="tR"></b></div></div></div>
-   <label for="sens" data-t="sens"></label><input id="sens" type="range" min="0" max="100" value="50">
-   <div class="row"><button id="reCal" class="small" data-t="reCal"></button><button id="start" class="go" data-t="start"></button></div>
+   <div id="testUI" style="display:grid;gap:10px"><div class="row"><div class="meter"><span data-t="left"></span><div><i id="mL"></i><b id="tL"></b></div></div><div class="meter"><span data-t="right"></span><div><i id="mR"></i><b id="tR"></b></div></div></div>
+   <label for="sens" data-t="sens"></label><input id="sens" type="range" min="0" max="100" value="50"><button id="swap" class="small" data-t="swap"></button></div>
+   <div class="row"><button id="reCal" class="small" data-t="reCal"></button><button id="noCal2" class="go" data-t="noCal"></button><button id="start" class="go" data-t="start"></button></div>
   </div>
  </div>
 </section>
@@ -113,21 +115,21 @@ const $=i=>document.getElementById(i);
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), lerp=(a,b,t)=>a+(b-a)*t;
 /* ---------- texts ---------- */
 const TX={
-nl:{intro:'Krul je linker- of rechtertenen als een tegel de streep raakt. Elke treffer speelt de melodie.',own:'Eigen muziekbestand kiezen',strict:'3 missers = opnieuw beginnen',playCam:'Speel met je tenen',playKeys:'Toetsen of tikken',setupTitle:'Camera instellen',back:'Terug',
-aim1:'Zet je laptop of telefoon voor je voeten, met het scherm naar jou.',aim2:'Beide voeten in beeld, tenen goed zichtbaar en voldoende licht.',aim3:'Zet het toestel vast. Hou je hielen stil en beweeg enkel je tenen.',
-calGo:'Leer mijn tenen kennen (17 s)',privacy:'De beelden blijven op je toestel en worden niet bewaard.',left:'Links',right:'Rechts',sens:'Gevoeligheid',reCal:'Opnieuw ijken',start:'Start het spel',pause:'Pauze',pausedT:'Even pauze',resume:'Verder',quit:'Stoppen',hits:'geraakt',misses:'gemist',combo:'langste reeks',again:'Nog eens',toMenu:'Menu',
-easy:'Rustig',normal:'Gewoon',hard:'Snel',rest:'Tenen plat',curlL:'Krul LINKS',curlR:'Krul RECHTS',
-okGood:'Gelukt. Probeer het uit: de balk moet voorbij het streepje gaan als je krult.',okWeak:'Herkend, maar niet heel duidelijk. Meer licht of de camera dichter bij je tenen helpt.',
-failMove:'Ik zag te weinig beweging. Zet de camera dichter bij je tenen, zorg voor licht en krul wat harder.',failSame:'Ik kan links en rechts niet uit elkaar houden. Zet je voeten iets verder uit elkaar en krul telkens maar één voet.',failFrames:'De camera gaf te weinig beelden. Sluit andere programma’s en probeer opnieuw.',
+nl:{flip:'Andere camera gebruiken',boxS:'Grootte van de kaders',curl:'Krul BEIDE voeten',noCal:'Spelen zonder ijking',swap:'Links en rechts wisselen',motionOk:'Nu telt elke snelle beweging in een kader. Hou je voeten stil en krul kort en krachtig.',failBoth:'Ik zag geen duidelijk verschil tussen plat en gekruld. Zet de kaders strak rond je tenen, of speel zonder ijking.',failL:'Je rechtervoet is goed, je linkervoet zie ik niet duidelijk. Verschuif dat kader, of speel zonder ijking.',failR:'Je linkervoet is goed, je rechtervoet zie ik niet duidelijk. Verschuif dat kader, of speel zonder ijking.',intro:'Krul je linker- of rechtertenen als een tegel de streep raakt. Elke treffer speelt de melodie.',own:'Eigen muziekbestand kiezen',strict:'3 missers = opnieuw beginnen',playCam:'Speel met je tenen',playKeys:'Toetsen of tikken',setupTitle:'Camera instellen',back:'Terug',
+aim1:'Film je voeten van boven of van voren, met het scherm zichtbaar voor jou. Sokken mogen, liefst in een andere kleur dan de vloer.',aim2:'Sleep de twee kaders over je tenen. Eén voet per kader, met de tenen in het midden.',aim3:'Zet het toestel vast en zorg voor genoeg licht. Een beetje bewegen mag.',
+calGo:'Leer mijn tenen kennen (18 s)',privacy:'De beelden blijven op je toestel en worden niet bewaard.',left:'Links',right:'Rechts',sens:'Gevoeligheid',reCal:'Opnieuw instellen',start:'Start het spel',pause:'Pauze',pausedT:'Even pauze',resume:'Verder',quit:'Stoppen',hits:'geraakt',misses:'gemist',combo:'langste reeks',again:'Nog eens',toMenu:'Menu',
+easy:'Rustig',normal:'Gewoon',hard:'Snel',rest:'Tenen plat',
+okGood:'Gelukt. Probeer het uit: de balk moet voorbij het streepje gaan als je krult.',okWeak:'Herkend, maar niet heel duidelijk. Probeer het uit, of kies meer licht en een kleiner kader rond je tenen.',
+failFrames:'De camera gaf te weinig beelden. Sluit andere programma’s en probeer opnieuw.',
 camNo:'De camera is hier niet beschikbaar of niet toegestaan. Sta ze toe in je browser en klik opnieuw, of speel met toetsen. In de Claude-app op je telefoon werkt de camera niet: open de link in Chrome of Safari.',camNone:'Geen camera gevonden.',camLost:'De camera is gestopt. Zet ze opnieuw aan via het menu.',
 loading:'Muziek inlezen…',badFile:'Dit bestand kan ik niet lezen. Probeer een mp3 of wav.',noBeat:'Ik vond te weinig ritme in dit nummer.',keysHint:'F of ← is links, J of → is rechts. Of tik op de helft van het scherm.',
 v0:'Machine!',v1:'Goede voeten',v2:'Twee linkervoeten',v3:'Ga maar zitten',vf:'3 missers, opnieuw!',perfect:'Perfect',good:'Goed',miss:'Mis',hold:'Vasthouden',go:'Start!',other:'English',cam:'Camera'},
-en:{intro:'Curl your left or right toes when a tile reaches the line. Every hit plays the melody.',own:'Choose your own music file',strict:'3 misses = start over',playCam:'Play with your toes',playKeys:'Keys or taps',setupTitle:'Camera setup',back:'Back',
-aim1:'Put your laptop or phone in front of your feet, screen facing you.',aim2:'Both feet in view, toes clearly visible, enough light.',aim3:'Keep the device fixed. Keep your heels still and move only your toes.',
-calGo:'Learn my toes (17 s)',privacy:'The images stay on your device and are not saved.',left:'Left',right:'Right',sens:'Sensitivity',reCal:'Calibrate again',start:'Start the game',pause:'Pause',pausedT:'Paused',resume:'Resume',quit:'Quit',hits:'hit',misses:'missed',combo:'best combo',again:'Again',toMenu:'Menu',
-easy:'Easy',normal:'Normal',hard:'Fast',rest:'Toes flat',curlL:'Curl LEFT',curlR:'Curl RIGHT',
-okGood:'Done. Try it: the bar should pass the mark when you curl.',okWeak:'Recognised, but not very clearly. More light or a closer camera helps.',
-failMove:'I saw too little movement. Move the camera closer to your toes, add light and curl harder.',failSame:'I cannot tell left from right. Move your feet further apart and curl one foot at a time.',failFrames:'The camera gave too few images. Close other programs and try again.',
+en:{flip:'Use the other camera',boxS:'Frame size',curl:'Curl BOTH feet',noCal:'Play without calibration',swap:'Swap left and right',motionOk:'Any quick movement in a frame now counts. Keep your feet still and curl short and firmly.',failBoth:'I saw no clear difference between flat and curled. Place the frames tightly around your toes, or play without calibration.',failL:'Your right foot is fine, but I cannot see the left one clearly. Move that frame, or play without calibration.',failR:'Your left foot is fine, but I cannot see the right one clearly. Move that frame, or play without calibration.',intro:'Curl your left or right toes when a tile reaches the line. Every hit plays the melody.',own:'Choose your own music file',strict:'3 misses = start over',playCam:'Play with your toes',playKeys:'Keys or taps',setupTitle:'Camera setup',back:'Back',
+aim1:'Film your feet from above or from the front, with the screen visible to you. Socks are fine, ideally in a different colour than the floor.',aim2:'Drag the two frames over your toes. One foot per frame, toes in the middle.',aim3:'Keep the device fixed and use enough light. Moving a little is fine.',
+calGo:'Learn my toes (18 s)',privacy:'The images stay on your device and are not saved.',left:'Left',right:'Right',sens:'Sensitivity',reCal:'Set up again',start:'Start the game',pause:'Pause',pausedT:'Paused',resume:'Resume',quit:'Quit',hits:'hit',misses:'missed',combo:'best combo',again:'Again',toMenu:'Menu',
+easy:'Easy',normal:'Normal',hard:'Fast',rest:'Toes flat',
+okGood:'Done. Try it: the bar should pass the mark when you curl.',okWeak:'Recognised, but not very clearly. Try it, or use more light and a smaller frame around your toes.',
+failFrames:'The camera gave too few images. Close other programs and try again.',
 camNo:'The camera is not available or not allowed here. Allow it in your browser and click again, or play with keys. The camera does not work in the Claude phone app: open the link in Chrome or Safari.',camNone:'No camera found.',camLost:'The camera stopped. Turn it on again from the menu.',
 loading:'Reading music…',badFile:'I cannot read this file. Try an mp3 or wav.',noBeat:'I found too little rhythm in this song.',keysHint:'F or ← is left, J or → is right. Or tap either half of the screen.',
 v0:'Machine!',v1:'Good feet',v2:'Two left feet',v3:'Sit down',vf:'3 misses, start over!',perfect:'Perfect',good:'Good',miss:'Miss',hold:'Hold',go:'Go!',other:'Nederlands',cam:'Camera'}};
@@ -137,83 +139,93 @@ let lang=store.lang||(/^nl/i.test(navigator.language)?'nl':'en');
 const t=k=>TX[lang][k]||k;
 
 /* ---------- toe detector: pure functions, no camera needed ---------- */
-// Learns, per foot, which pixels change when those toes curl, and how.
-function boxBlur(a,w,h,r){const tmp=new Float32Array(a.length),out=new Float32Array(a.length),n=2*r+1;
- for(let y=0;y<h;y++){let s=0;for(let x=-r;x<=r;x++)s+=a[y*w+clamp(x,0,w-1)];for(let x=0;x<w;x++){tmp[y*w+x]=s/n;s+=a[y*w+Math.min(w-1,x+r+1)]-a[y*w+Math.max(0,x-r)]}}
- for(let x=0;x<w;x++){let s=0;for(let y=-r;y<=r;y++)s+=tmp[clamp(y,0,h-1)*w+x];for(let y=0;y<h;y++){out[y*w+x]=s/n;s+=tmp[Math.min(h-1,y+r+1)*w+x]-tmp[Math.max(0,y-r)*w+x]}}
- return out}
-function mean(fr,n){const m=new Float32Array(n);for(const f of fr)for(let i=0;i<n;i++)m[i]+=f[i];for(let i=0;i<n;i++)m[i]/=fr.length||1;return m}
-function train(S,w,h){ // S: [{k:'N'|'L'|'R',f}]
- const n=w*h,by=k=>S.filter(s=>s.k===k).map(s=>s.f),N=by('N'),L=by('L'),R=by('R');
- if(N.length<8||L.length<5||R.length<5)return{err:'failFrames'};
- const m0=mean(N,n),ml=mean(L,n),mr=mean(R,n),v=new Float32Array(n);
- for(const f of N)for(let i=0;i<n;i++)v[i]+=(f[i]-m0[i])**2;for(let i=0;i<n;i++)v[i]/=N.length;
- const en=m=>{const e=new Float32Array(n);for(let i=0;i<n;i++)e[i]=Math.abs(m[i]-m0[i])/Math.sqrt(v[i]+16);return boxBlur(e,w,h,2)};
- const eL=en(ml),eR=en(mr);
- const foot=(own,oth,m)=>{let pk=0,pi=0;const d=new Float32Array(n);for(let i=0;i<n;i++){d[i]=own[i]-oth[i];if(d[i]>pk){pk=d[i];pi=i}}
-  const px=pi%w,py=pi/w|0,rad=w*.24,idx=[];for(let i=0;i<n;i++){const x=i%w,y=i/w|0;if(d[i]>pk*.3&&Math.hypot(x-px,y-py)<rad)idx.push(i)}
-  let mo=0;for(const i of idx)mo=Math.max(mo,Math.abs(m[i]-m0[i]));
-  const k=idx.length,avg=a=>{let s=0;for(const i of idx)s+=a[i];return s/k},a0=avg(m0),a1=avg(m),rest=new Float32Array(k),wt=new Float32Array(k);let den=0;
-  idx.forEach((i,j)=>{rest[j]=m0[i]-a0;const df=(m[i]-a1)-rest[j];wt[j]=df/(v[i]+30);den+=wt[j]*df});
-  let x0=w,x1=0,y0=h,y1=0;for(const i of idx){const x=i%w,y=i/w|0;x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)}
-  return{idx:Int32Array.from(idx),rest,wt,den:den||1,pk,move:mo,x:px,y:py,box:[x0/w,y0/h,(x1+1)/w,(y1+1)/h],on:.5,s:0,down:false,since:0}};
- const A=foot(eL,eR,ml),B=foot(eR,eL,mr);
- if(Math.min(A.move,B.move)<5||Math.min(A.idx.length,B.idx.length)<4)return{err:'failMove'};
- return{L:A,R:B,w,h}}
-function scoreOf(F,f){let a=0,s=0;const k=F.idx.length;for(let j=0;j<k;j++)a+=f[F.idx[j]];a/=k;for(let j=0;j<k;j++)s+=F.wt[j]*(f[F.idx[j]]-a-F.rest[j]);return s/F.den}
+// Each foot has its own frame, seen as N x N pixels. It learns flat versus curled, and tolerates a shifting foot.
+const N=40,NN=N*N,SH=3;
+function norm(a){let m=0,s=0;for(const v of a)m+=v;m/=NN;for(const v of a)s+=(v-m)**2;s=Math.max(4,Math.sqrt(s/NN));return Float32Array.from(a,v=>(v-m)/s)}
+function blur(a,r){const o=new Float32Array(NN);for(let y=0;y<N;y++)for(let x=0;x<N;x++){let s=0,n=0;for(let j=Math.max(0,y-r);j<=Math.min(N-1,y+r);j++)for(let i=Math.max(0,x-r);i<=Math.min(N-1,x+r);i++){s+=a[j*N+i];n++}o[y*N+x]=s/n}return o}
+const moved=(a,dx,dy)=>{if(!dx&&!dy)return a;const o=new Float32Array(NN);for(let y=0;y<N;y++)for(let x=0;x<N;x++)o[y*N+x]=a[clamp(y+dy,0,N-1)*N+clamp(x+dx,0,N-1)];return o};
+function align(x,refs){let best=1e9,bx=0,by=0;for(let dy=-SH;dy<=SH;dy++)for(let dx=-SH;dx<=SH;dx++)for(const r of refs){let s=0;for(let j=SH;j<N-SH;j+=2)for(let i=SH;i<N-SH;i+=2){const d=x[(j+dy)*N+i+dx]-r[j*N+i];s+=d*d}s*=1+.01*(Math.abs(dx)+Math.abs(dy));if(s<best){best=s;bx=dx;by=dy}}return moved(x,bx,by)}
+function avg(fr){const m=new Float32Array(NN);for(const f of fr)for(let i=0;i<NN;i++)m[i]+=f[i]/fr.length;return m}
+function fit(S){ // S: [{k:'N'|'C',f}] with f normalised
+ const of=(T,k)=>T.filter(s=>s.k===k).map(s=>s.f);if(of(S,'N').length<8||of(S,'C').length<6)return null;
+ let refs=[avg(of(S,'N')),avg(of(S,'C'))],use=S,F=null;
+ for(let pass=0;pass<3;pass++){const A=use.map(s=>({k:s.k,f:align(s.f,refs)})),r=avg(of(A,'N')),c=avg(of(A,'C')),v=new Float32Array(NN);for(const s of A){const m=s.k==='N'?r:c;for(let i=0;i<NN;i++)v[i]+=(s.f[i]-m[i])**2/A.length}
+  const e=new Float32Array(NN);for(let i=0;i<NN;i++)e[i]=Math.abs(c[i]-r[i])/Math.sqrt(v[i]+.02);const b=blur(e,1),top=Math.max(...b),w=new Float32Array(NN);let den=0;for(let i=0;i<NN;i++)if(b[i]>top*.3){w[i]=(c[i]-r[i])/(v[i]+.04);den+=w[i]*(c[i]-r[i])}
+  F={r,c,w,den:den||1,s:0,on:.5,down:false,since:0};refs=[r,c];
+  // people react late or let go early: drop images that clearly show the other pose
+  const keep=S.filter(s=>{const q=score(F,s.f);return s.k==='C'?q>.35:q<.65});if(of(keep,'N').length>=8&&of(keep,'C').length>=6)use=keep}
+ return F}
+function score(F,f){const x=align(f,[F.r,F.c]);F.x=x;let s=0;for(let i=0;i<NN;i++)if(F.w[i])s+=F.w[i]*(x[i]-F.r[i]);return s/F.den}
 const pct=(a,p)=>{const b=[...a].sort((x,y)=>x-y);return b.length?b[Math.min(b.length-1,Math.floor(p*b.length))]:0};
-function learn(S,w,h){ // hold the last round out, so the quality figure is an honest one
- const last=Math.max(...S.map(s=>s.r)),T=train(S.filter(s=>s.r<last),w,h);if(T.err)return T;
- const M=train(S,w,h);if(M.err)return M;let q=9;
- for(const k of['L','R']){const own=[],off=[];for(const s of S)if(s.r===last)(s.k===k?own:off).push(scoreOf(T[k],s.f));
-  const hi=pct(own,.3),lo=pct(off,.93);q=Math.min(q,hi-lo);
-  const o2=[],f2=[];for(const s of S)(s.k===k?o2:f2).push(scoreOf(M[k],s.f));M[k].on=clamp(lerp(pct(f2,.95),pct(o2,.25),.5),.25,.75)}
- M.q=q;if(q<.12)return{err:'failSame',q};return M}
-function step(F,f,dt,sens){ // one camera image -> pressed or not
- const raw=scoreOf(F,f);F.s=lerp(F.s,raw,.75);const on=F.on*(1.5-sens),off=on*.68;
- F.since+=dt;const was=F.down;if(!F.down&&F.s>on){F.down=true;F.since=0}else if(F.down&&F.s<off){F.down=false;F.since=0}
- // follow slow changes in light or posture; release a foot that seems stuck
- const slow=!F.down&&F.s<on*.6,stuck=F.down&&F.since>6;
- if(slow||stuck){const a=stuck?1:Math.min(1,dt/6),k=F.idx.length;let m=0;for(let j=0;j<k;j++)m+=f[F.idx[j]];m/=k;for(let j=0;j<k;j++)F.rest[j]+=a*(f[F.idx[j]]-m-F.rest[j]);if(stuck){F.down=false;F.s=0;F.since=0}}
- return F.down!==was}
+function learnFoot(S){ // each round is held out once: chance agrees with itself once, real toes do so every time
+ const sp=(F,T)=>['C','N'].map(k=>T.filter(s=>s.k===k).map(s=>score(F,s.f))),F=fit(S);if(!F)return{err:'failFrames'};let q=0;
+ for(let r=0;r<3;r++){const A=fit(S.filter(s=>s.r!==r));if(!A)return{err:'failFrames'};const[c,n]=sp(A,S.filter(s=>s.r===r));if(!c.length||!n.length)return{err:'failFrames'};q+=clamp(pct(c,.55)-pct(n,.55),-1,1)/3}
+ const[c2,n2]=sp(F,S);F.q=q;F.on=clamp(lerp(pct(n2,.8),pct(c2,.45),.5),.35,.65);return F}
+function follow(F,a){for(let i=0;i<NN;i++){const d=a*(F.x[i]-F.r[i]);F.r[i]+=d;F.c[i]+=d}}
+// Without calibration: a sudden movement inside the frame counts as a curl
+const motionFoot=()=>({motion:true,h:[],m:[],s:0,on:.5,down:false,since:9,q:1});
+function motionScore(F,f,dt){F.h.push(f);const k=clamp(Math.round(.1/dt),1,8);if(F.h.length>9)F.h.shift();const p=F.h[Math.max(0,F.h.length-1-k)],e=new Float32Array(NN);for(let i=0;i<NN;i++)e[i]=Math.abs(f[i]-p[i]);const b=blur(e,1).sort();let m=0;for(let i=NN-160;i<NN;i++)m+=b[i]/160;
+ F.m.push(m);if(F.m.length>Math.max(20,3/dt))F.m.shift();return F.m.length<8?0:(m/Math.max(.05,pct(F.m,.25))-1.1)/2.6}
+function stepPair(M,fs,dt,sens){ // one camera image -> which feet changed
+ const ch=[],K=['L','R'];for(const k of K){const F=M[k],raw=F.motion?motionScore(F,fs[k],dt):score(F,fs[k]);F.s=lerp(F.s,raw,F.motion?1:.7);F.since+=dt}
+ for(const k of K){const F=M[k],o=M[k==='L'?'R':'L'],on=F.on*(1.5-sens);
+  if(F.motion){if(F.s<on*.7)F.low=true;if(F.down&&F.since>.3){F.down=false;ch.push(k)}else if(!F.down&&F.low&&F.since>.3&&F.s>on&&F.s>.85*o.s){F.down=true;F.low=false;F.since=0;ch.push(k)}continue}
+  // the other foot often moves along a little: the foot that moves most wins
+  if(!F.down&&F.s>on&&F.s>.9*Math.min(1,o.s)){F.down=true;F.since=0;ch.push(k)}else if(F.down&&F.s<on*.7){F.down=false;F.since=0;ch.push(k)}
+  else if(F.down&&F.since>6){follow(F,1);F.down=false;F.s=0;F.since=0;ch.push(k)}else if(!F.down&&F.s<on*.5)follow(F,Math.min(1,dt/8))}
+ return ch}
 
 /* ---------- camera ---------- */
-const vid=$('vid'),small=document.createElement('canvas'),sx=small.getContext('2d',{willReadFrequently:true});
+const vid=$('vid'),small=document.createElement('canvas'),sx=small.getContext('2d',{willReadFrequently:true});small.width=small.height=N*2;
 let stream=null,model=null,cal=null,lastF=0,sens=(store.sens??50)/100,camFps=0,front=true;
+// frames in what the player sees: centre x, centre y, as a share of the image; s is the side as a share of its width
+const bx={a:[.28,.5],b:[.72,.5],s:.36,...(store.bx||{})};let swap=!!store.swap;
+// phones usually look down at the feet from above, so they start with the back camera
+const phone=matchMedia('(pointer:coarse)').matches;let face=store.face||(phone?'environment':'user');
+const footOf=q=>(q==='a')!==swap?'L':'R',side=()=>Math.min(bx.s,vid.videoHeight/vid.videoWidth||.75);
+function fitBoxes(){const s=side(),h=s*(vid.videoWidth/vid.videoHeight||1.33)/2;for(const q of['a','b'])bx[q][1]=clamp(bx[q][1],Math.min(h,.5),Math.max(1-h,.5));bx.a[0]=clamp(bx.a[0],s/2,1-1.5*s);bx.b[0]=clamp(bx.b[0],bx.a[0]+s,1-s/2)}
 async function openCam(id){closeCam();
  if(!navigator.mediaDevices?.getUserMedia)throw{name:'NotAllowedError'};
- stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{...(id?{deviceId:{exact:id}}:{facingMode:'user'}),width:{ideal:640},height:{ideal:480},frameRate:{ideal:60}}});
+ stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{...(id?{deviceId:{exact:id}}:{facingMode:face}),width:{ideal:640},height:{ideal:480},frameRate:{ideal:30}}});
  const tr=stream.getVideoTracks()[0],my=stream;front=tr.getSettings?.().facingMode!=='environment';
  tr.addEventListener('ended',()=>{if(stream===my){closeCam();if(G)finish(false,true);show('menu');say('camLost')}});
- vid.srcObject=stream;await vid.play();loopCam(my);
- try{const ds=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='videoinput');const s=$('camSel');s.replaceChildren(...ds.map((d,i)=>{const o=document.createElement('option');o.value=d.deviceId;o.textContent=d.label||t('cam')+' '+(i+1);return o}));s.hidden=ds.length<2;const cur=tr.getSettings?.().deviceId;if(cur)s.value=cur}catch{}}
+ vid.srcObject=stream;await vid.play();fitBoxes();loopCam(my);
+ try{const ds=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='videoinput');const s=$('camSel');s.replaceChildren(...ds.map((d,i)=>{const o=document.createElement('option');o.value=d.deviceId;o.textContent=d.label||t('cam')+' '+(i+1);return o}));$('flip').hidden=!phone||ds.length<2;s.hidden=ds.length<2||phone;const cur=tr.getSettings?.().deviceId;if(cur)s.value=cur}catch{}}
 function closeCam(){stream?.getTracks().forEach(x=>x.stop());stream=null;model=null;cal=null;vid.srcObject=null;kd.L=kd.R=false}
-function grab(){const vw=vid.videoWidth,vh=vid.videoHeight;if(!vw)return null;const k=96/Math.max(vw,vh),w=Math.round(vw*k),h=Math.round(vh*k);
- if(small.width!==w||small.height!==h){small.width=w;small.height=h;model=null}
- sx.imageSmoothingQuality='high';sx.drawImage(vid,0,0,w,h);const d=sx.getImageData(0,0,w,h).data,g=new Float32Array(w*h);
- for(let i=0,j=0;i<g.length;i++,j+=4)g[i]=d[j]*.3+d[j+1]*.59+d[j+2]*.11;return{f:boxBlur(g,w,h,1),w,h}}
-function loopCam(my){if(stream!==my)return;
- const next=()=>vid.requestVideoFrameCallback?vid.requestVideoFrameCallback(()=>loopCam(my)):setTimeout(()=>loopCam(my),30);
- const now=performance.now(),dt=Math.min(.2,(now-lastF)/1000);lastF=now;camFps=lerp(camFps,1/Math.max(dt,.005),.1);
- const g=grab();if(g){if(cal)calFrame(g,now);else if(model)for(const k of['L','R'])if(step(model[k],g.f,dt,sens))model[k].down?press(k,true):release(k)}
- next()}
+function grab(){const vw=vid.videoWidth,vh=vid.videoHeight;if(!vw)return null;const s=side()*vw,out={};sx.imageSmoothingQuality='high';
+ for(const q of['a','b']){const cx=(front?1-bx[q][0]:bx[q][0])*vw;sx.drawImage(vid,clamp(cx-s/2,0,vw-s),clamp(bx[q][1]*vh-s/2,0,vh-s),s,s,0,0,N*2,N*2);const d=sx.getImageData(0,0,N*2,N*2).data,g=new Float32Array(NN);
+  for(let y=0;y<N*2;y++)for(let x=0;x<N*2;x++){const j=(y*N*2+x)*4;g[(y>>1)*N+(x>>1)]+=(d[j]*.3+d[j+1]*.59+d[j+2]*.11)/4}out[footOf(q)]=norm(blur(g,1))}
+ return out}
+function loopCam(my){if(stream!==my)return;let done=false;const go=()=>{if(!done){done=true;loopCam(my)}};
+ const now=performance.now(),dt=clamp((now-lastF)/1000,.005,.2);lastF=now;camFps=lerp(camFps,1/dt,.1);
+ try{const g=grab();if(g){if(cal)calFrame(g,now);else if(model)for(const k of stepPair(model,g,dt,sens))if(model[k].down)press(k,true);else release(k)}}catch(e){console.error(e)}
+ // some browsers do not report images of a hidden video, so a timer keeps the loop going
+ if(vid.requestVideoFrameCallback){vid.requestVideoFrameCallback(go);setTimeout(go,150)}else setTimeout(go,33)}
 function paintCam(c){const x=c.getContext('2d'),vw=vid.videoWidth;if(!vw){x.clearRect(0,0,c.width,c.height);return}
  const w=c.id==='pip'?160:480,h=Math.round(w*vid.videoHeight/vw);if(c.height!==h||c.width!==w){c.width=w;c.height=h}
- x.save();if(front){x.translate(w,0);x.scale(-1,1)}x.drawImage(vid,0,0,w,h);
- if(model)for(const k of['L','R']){const F=model[k],b=F.box;x.lineWidth=w/90;x.strokeStyle=k==='L'?'#ff5d5d':'#12b5b0';x.beginPath();x.roundRect(b[0]*w,b[1]*h,(b[2]-b[0])*w,(b[3]-b[1])*h,w/40);if(F.down){x.fillStyle=k==='L'?'#ff5d5d99':'#12b5b099';x.fill()}x.stroke()}
- x.restore()}
+ x.save();if(front){x.translate(w,0);x.scale(-1,1)}x.drawImage(vid,0,0,w,h);x.restore();
+ const s=side()*w;for(const q of['a','b']){const k=footOf(q),X=bx[q][0]*w-s/2,Y=bx[q][1]*h-s/2,col=k==='L'?'#ff5d5d':'#12b5b0';x.beginPath();x.roundRect(X,Y,s,s,w/30);if(model?.[k].down){x.fillStyle=col+'99';x.fill()}x.lineWidth=w/60;x.strokeStyle=INK;x.stroke();x.lineWidth=w/110;x.strokeStyle=col;x.stroke();
+  if(w>200){x.font='22px "Lilita One",Nunito,sans-serif';x.textAlign='center';x.lineJoin='round';x.strokeStyle=INK;x.lineWidth=6;const n=t(k==='L'?'left':'right');x.strokeText(n,X+s/2,Y+s-10);x.fillStyle=col;x.fillText(n,X+s/2,Y+s-10)}}}
+{const cc=$('cam');let dr=null;const at=e=>{const b=cc.getBoundingClientRect(),k=Math.min(b.width/cc.width,b.height/cc.height);return[(e.clientX-b.left-(b.width-cc.width*k)/2)/(cc.width*k),(e.clientY-b.top-(b.height-cc.height*k)/2)/(cc.height*k)]};
+ cc.addEventListener('pointerdown',e=>{if($('stepAim').hidden)return;const p=at(e),q=Math.abs(p[0]-bx.a[0])<Math.abs(p[0]-bx.b[0])?'a':'b';dr={q,o:[bx[q][0]-p[0],bx[q][1]-p[1]]};cc.setPointerCapture(e.pointerId);e.preventDefault()});
+ cc.addEventListener('pointermove',e=>{if(!dr)return;const p=at(e),s=side(),o=dr.q;let x=p[0]+dr.o[0];x=o==='a'?clamp(x,s/2,bx.b[0]-s):clamp(x,bx.a[0]+s,1-s/2);bx[o]=[x,p[1]+dr.o[1]];fitBoxes()});
+ for(const n of['pointerup','pointercancel'])cc.addEventListener(n,()=>{if(dr){dr=null;store.bx=bx;save()}})}
 
 /* ---------- calibration ---------- */
-const SEQ=[['N',2,0]];for(let r=0;r<3;r++)SEQ.push(['L',1.25,r],['N',1.25,r],['R',1.25,r],['N',1.25,r]);
+const SEQ=[['N',3,0]];for(let r=0;r<3;r++)SEQ.push(['C',2.6,r],['N',2.4,r]);
 const SEQT=SEQ.reduce((a,s)=>a+s[1],0);
-function startCal(){audio();model=null;cal={t0:performance.now(),S:[],i:-1};steps('Cal')}
+function startCal(){audio();model=null;cal={t0:performance.now(),S:{L:[],R:[]},i:-1,n:0};steps('Cal')}
 function calFrame(g,now){let e=(now-cal.t0)/1000,i=0;const tot=e;while(i<SEQ.length&&e>SEQ[i][1])e-=SEQ[i++][1];
- if(i>=SEQ.length){const S=cal.S;cal=null;const M=learn(S,g.w,g.h);
-  if(M.err){model=null;steps('Test',t(M.err),false)}else{model=M;steps('Test',t(M.q>.4?'okGood':'okWeak'),true)}return}
- const[k,,r]=SEQ[i];if(cal.i!==i){cal.i=i;$('cue').textContent=t(k==='N'?'rest':'curl'+k);$('cue').style.color=k==='N'?'':k==='L'?'#c9262d':'#077a77';if(k!=='N')piano(k==='L'?64:72,ac.currentTime,.4,.5)}
+ if(i>=SEQ.length){const C=cal;cal=null;const L=learnFoot(C.S.L),R=learnFoot(C.S.R),n=v=>v==null?'-':v.toFixed(2);
+  const info=` (L ${n(L.q)}, R ${n(R.q)}, ${C.n} ${lang==='nl'?'beelden':'images'}, ${vid.videoWidth}×${vid.videoHeight})`;
+  if(L.err||R.err){steps('Test',t('failFrames')+info,false);return}
+  const bad=['L','R'].filter(k=>(k==='L'?L:R).q<.4);if(bad.length){steps('Test',t(bad.length>1?'failBoth':bad[0]==='L'?'failL':'failR')+info,false);return}
+  model={L,R};const q=Math.min(L.q,R.q);steps('Test',t(q>.6?'okGood':'okWeak')+(q>.6?'':info),true);return}
+ const[k,,r]=SEQ[i];if(cal.i!==i){cal.i=i;$('cue').textContent=t(k==='N'?'rest':'curl');$('cue').style.color=k==='N'?'':'#c9262d';piano(k==='N'?60:72,ac.currentTime,.4,.6)}
  $('prog').firstChild.style.width=tot/SEQT*100+'%';
- if(e>.6)cal.S.push({k,r,f:g.f})}
-function steps(s,msg,ok){for(const k of['Aim','Cal','Test'])$('step'+k).hidden=k!==s;if(s==='Test'){$('calMsg').textContent=msg;$('start').hidden=!ok}}
+ if(e>1){cal.n++;for(const q of['L','R'])cal.S[q].push({k,r,f:g[q]})}}
+function steps(s,msg,ok){for(const k of['Aim','Cal','Test'])$('step'+k).hidden=k!==s;$('cam').style.touchAction=s==='Aim'?'none':'';if(s==='Test'){$('calMsg').textContent=msg;$('testUI').hidden=$('start').hidden=!ok;$('noCal2').hidden=!!ok}}
+function playMotion(){audio();cal=null;model={L:motionFoot(),R:motionFoot()};steps('Test',t('motionOk'),true)}
 
 /* ---------- sound ---------- */
 let ac=null,out,rev,mus,wave;
@@ -293,7 +305,7 @@ function tick(){const time=now();
  for(const n of G.tiles){if(n.st===0&&time-n.t-G.off>win){n.st=3;G.miss++;G.combo=0;G.pop={x:'miss',at:time,l:n.l};G.shake=performance.now();
    if(mus){const f=mus.f.frequency,c=ac.currentTime;f.cancelScheduledValues(c);f.setValueAtTime(500,c);f.exponentialRampToValueAtTime(20000,c+.7)}
    lives();if($('strict').checked&&G.miss>=3)return finish(true)}
-  else if(n.st===2){if(time>n.t+n.d)n.st=1;else if(kd[n.l?'R':'L'])n.lost=0;else{n.lost=n.lost||time;if(time-n.lost>.2)n.st=4}}
+  else if(n.st===2){if(time>n.t+n.d)n.st=1;else if(kd[n.l?'R':'L']||G.cam&&model?.L.motion)n.lost=0;else{n.lost=n.lost||time;if(time-n.lost>.2)n.st=4}}
   if(n.t>time+G.lead)break}
  $('bar').firstChild.style.width=clamp(time/G.len,0,1)*100+'%';
  if(time>G.len)finish(false)}
@@ -377,10 +389,13 @@ $('lang').onclick=()=>{lang=store.lang=lang==='nl'?'en':'nl';save();say();texts(
 $('strict').checked=!!store.strict;$('strict').onchange=e=>{store.strict=e.target.checked;save()};
 $('file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;say('loading');try{audio();own={name:f.name,buf:await ac.decodeAudioData(await f.arrayBuffer())};sel='own';say();texts()}catch{say('badFile')}};
 $('playKeys').onclick=()=>{mode='keys';closeCam();begin()};
-$('playCam').onclick=async()=>{mode='cam';audio();if(model&&stream){show('setup');steps('Test',t('okGood'),true);return}await tryCam()};
+$('playCam').onclick=async()=>{mode='cam';audio();if(model&&stream){show('setup');steps('Test',t(model.L.motion?'motionOk':'okGood'),true);return}await tryCam()};
 async function tryCam(id){try{await openCam(id);show('setup');steps('Aim')}catch(e){closeCam();show('menu');say(e?.name==='NotFoundError'?'camNone':'camNo')}}
+$('flip').onclick=()=>{face=store.face=face==='user'?'environment':'user';save();tryCam()};
 $('camSel').onchange=e=>tryCam(e.target.value);
-$('calGo').onclick=$('reCal').onclick=startCal;
+$('calGo').onclick=startCal;$('reCal').onclick=()=>{model=null;steps('Aim')};$('noCal').onclick=$('noCal2').onclick=playMotion;
+$('boxS').value=bx.s*100;$('boxS').oninput=e=>{bx.s=e.target.value/100;fitBoxes();store.bx=bx;save()};
+$('swap').onclick=()=>{swap=store.swap=!swap;save();if(model)model={L:model.R,R:model.L}};
 $('sens').value=sens*100;$('sens').oninput=e=>{sens=e.target.value/100;store.sens=+e.target.value;save()};
 $('start').onclick=begin;$('again').onclick=begin;
 $('setupBack').onclick=()=>{closeCam();show('menu')};$('toMenu').onclick=()=>{closeCam();show('menu')};
@@ -393,7 +408,7 @@ addEventListener('keyup',e=>{const k=KEY[e.code];if(k&&!(G?.cam))release(k)});
 const ptr=new Map();cv.addEventListener('pointerdown',e=>{if(!G||G.cam)return;const k=e.clientX<W/2?'L':'R';ptr.set(e.pointerId,k);press(k)});
 for(const n of['pointerup','pointercancel'])addEventListener(n,e=>{const k=ptr.get(e.pointerId);if(k){ptr.delete(e.pointerId);release(k)}});
 texts();requestAnimationFrame(frame);
-window.toeTiles={chart,learn,step,SONGS,DIFF,get game(){return G},get model(){return model},get cal(){return cal&&SEQ[cal.i]?.[0]},get fps(){return camFps},now:()=>G?now():null,early:()=>G?early():0,kd};
+window.toeTiles={chart,learnFoot,stepPair,motionFoot,norm,SONGS,DIFF,get game(){return G},get model(){return model},get cal(){return cal&&SEQ[cal.i]?.[0]},get fps(){return camFps},now:()=>G?now():null,early:()=>G?early():0,kd};
 }
 </script>
 </body>
